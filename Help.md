@@ -87,7 +87,9 @@ The Uninstaller removes an app together with the files it left in your Library, 
 1. Pick an app from the list on the left. Use the search box, the **Show** menu (all apps, App Store, third-party and so on) and the **Sort** menu to find it. You can also drop an app onto the page. **Refresh** rescans your apps.
 2. Warren builds a **Removal plan** on the right. The app comes first. Below it, **Recommended leftovers** are files that are certainly or very likely this app's, with a label such as **Certain** or **Likely** and a one-line reason: for example, a folder named after the app's identifier, or a preference file the app wrote.
 3. **Review** items are things Warren found but is not sure about. They are never selected for you. Open them with the eye button to look in Finder.
-4. Tick what you want gone, then choose **Move to Trash**. Warren quits the app first if it is open.
+4. Tick what you want gone, then choose **Move to Trash**. The bar with **Recommended**, **All**, **None** and **Move to Trash** stays at the bottom of the plan, so you do not have to scroll to reach it. Warren quits the app first if it is open.
+
+To remove several apps at once, tick the circle beside each app in the list, then choose **Uninstall Checked** above the list. Each app and its recommended leftovers move to the Trash; anything that needs review, or needs administrator rights, is kept and reported. For those, select the app and use its plan.
 
 The **Mode** switch has two settings: **Uninstall** removes the app and its files; **Reset settings** keeps the app but clears its preferences and caches, which helps when an app misbehaves. Reset can also clear the app's privacy permissions if you turn that option on.
 
@@ -99,7 +101,7 @@ Orphans are files that belong to apps that are no longer installed.
 
 - **Scan Again** looks across your Library. Results are grouped by the app they came from.
 - Each group has a confidence label: **Certain** (the evidence is strong), **Likely** or **Unsure**. Your Cleanup safety profile decides how far Warren goes: Cautious offers only Certain, Balanced adds Likely, Power user offers all.
-- **Select Recommended** ticks the items Warren is confident about. **Select All** and **None** do what they say. The eye button reveals an item in Finder.
+- **Select Recommended** and **Select All** in each group tick items in that group; **None** clears the group. The bar at the bottom of the page does the same across every group at once, and is always visible with **Clear** and **Move to Trash**. Nothing is selected until you choose it. The eye button reveals an item in Finder.
 - The search box filters groups by name.
 - Choose **Move to Trash** to remove the selected files. Warren checks again just before moving that no installed app now claims the file.
 
@@ -126,6 +128,7 @@ Apps you download carry a quarantine flag that makes macOS ask "Are you sure you
 
 - **Apple quarantine review** lists apps that still have the flag, with their code-signing state.
 - Select an app to see the signature, the raw flag and the exact command, then remove the flag only for apps you trust. Warren shows the command before it runs.
+- Some apps, such as RustDesk, are owned by the system rather than your account. For those, macOS asks for your password or Touch ID before Warren removes the flag (see Settings > Administrator Rights). If administrator rights are turned off, Warren says so instead.
 - Do not remove the flag for software you do not recognise.
 
 ## Storage

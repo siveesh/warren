@@ -4,6 +4,12 @@ Warren is a native macOS maintenance toolkit inspired by Mole, CleanMyMac, AppCl
 
 ## Recent release highlights
 
+### v1.2.1
+
+- Uninstaller: the selection bar with **Move to Trash** (or **Reset**) is pinned below the removal plan, so it is always in reach however long the list is. **Uninstall Checked** now confirms reliably and its result, or the reason an app was skipped, is shown in the plan pane
+- Orphans: the bottom bar is always visible and adds **Select Recommended** and **Select All** across every group, so you no longer tick items one by one
+- Quarantine: apps owned by another account, such as RustDesk, can now have the quarantine flag removed. Warren runs the one `xattr` command through the macOS administrator prompt, following Settings > Administrator Rights
+
 ### v1.2
 
 - Warren is now GPL-3.0-or-later and requires macOS 26. The Uninstaller, Orphans, Intel Software, Package Receipts and Homebrew pages use the engine ported from Peel, with evidence for every leftover, honest sizes, a History page with Put Back, and an Exclusions list
