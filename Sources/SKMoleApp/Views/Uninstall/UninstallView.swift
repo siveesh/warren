@@ -43,32 +43,6 @@ struct UninstallView: View {
         .task {
             if library.apps.isEmpty { await model.refreshApplications() }
         }
-        .confirmationDialog(
-            "Move \(library.selection.count) item\(library.selection.count == 1 ? "" : "s") to the Trash?",
-            isPresented: $confirmingRemoval,
-            titleVisibility: .visible
-        ) {
-            Button(confirmTitle, role: .destructive) {
-                Task { await library.removeSelection() }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(removalMessage)
-        }
-        .confirmationDialog(
-            "Uninstall \(checkedURLs.count) app\(checkedURLs.count == 1 ? "" : "s")?",
-            isPresented: $confirmingBulk,
-            titleVisibility: .visible
-        ) {
-            Button("Move to Trash", role: .destructive) {
-                let urls = Array(checkedURLs)
-                checkedURLs = []
-                Task { await library.removeMany(urls) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Each app and its recommended leftovers move to the Trash. Anything that needs review is kept. You can put everything back from the Trash.")
-        }
     }
 
     private var confirmTitle: String {
@@ -203,6 +177,20 @@ struct UninstallView: View {
             }
         }
         .frame(minWidth: 300, maxWidth: .infinity)
+        .confirmationDialog(
+            "Uninstall \(checkedURLs.count) app\(checkedURLs.count == 1 ? "" : "s")?",
+            isPresented: $confirmingBulk,
+            titleVisibility: .visible
+        ) {
+            Button("Move to Trash", role: .destructive) {
+                let urls = Array(checkedURLs)
+                checkedURLs = []
+                Task { await library.removeMany(urls) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Each app and its recommended leftovers move to the Trash. Anything that needs review is kept. You can put everything back from the Trash.")
+        }
     }
 
     private func appRow(_ app: PeelCore.InstalledApp) -> some View {
@@ -312,31 +300,51 @@ struct UninstallView: View {
             subtitle: "Every file is listed with the reason Warren ties it to the app. Nothing is deleted: items move to the Trash.",
             symbol: "trash.slash"
         ) {
-            if let app = library.selectedApp {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        header(for: app)
-                        messages
-                        if library.isPreparing {
-                            HStack { ProgressView(); Text("Looking for everything this app left on your Mac…").foregroundStyle(.secondary) }
-                        } else if let plan = library.uninstallation, library.mode == .uninstall {
-                            uninstallPlan(plan)
-                        } else if let plan = library.reset, library.mode == .reset {
-                            resetPlan(plan)
+            VStack(alignment: .leading, spacing: 12) {
+                messages
+
+                if let app = library.selectedApp {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            header(for: app)
+                            if library.isPreparing {
+                                HStack { ProgressView(); Text("Looking for everything this app left on your Mac…").foregroundStyle(.secondary) }
+                            } else if let plan = library.uninstallation, library.mode == .uninstall {
+                                uninstallPlan(plan)
+                            } else if let plan = library.reset, library.mode == .reset {
+                                resetPlan(plan)
+                            }
                         }
                     }
+                    .frame(minHeight: 420)
+
+                    // Pinned below the list, so it is always in reach however long the plan is.
+                    if !library.isPreparing, library.mode == .uninstall ? library.uninstallation != nil : library.reset != nil {
+                        actionBar(buttonTitle: library.mode == .reset ? "Reset" : "Move to Trash")
+                    }
+                } else {
+                    ContentUnavailableView(
+                        "Select an App",
+                        systemImage: "xmark.app",
+                        description: Text("Choose an app to see its files, why each belongs to it, and what is safe to move to the Trash.")
+                    )
+                    .frame(minHeight: 480)
                 }
-                .frame(minHeight: 480)
-            } else {
-                ContentUnavailableView(
-                    "Select an App",
-                    systemImage: "xmark.app",
-                    description: Text("Choose an app to see its files, why each belongs to it, and what is safe to move to the Trash.")
-                )
-                .frame(minHeight: 480)
             }
         }
         .frame(minWidth: 360, maxWidth: .infinity)
+        .confirmationDialog(
+            "Move \(library.selection.count) item\(library.selection.count == 1 ? "" : "s") to the Trash?",
+            isPresented: $confirmingRemoval,
+            titleVisibility: .visible
+        ) {
+            Button(confirmTitle, role: .destructive) {
+                Task { await library.removeSelection() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(removalMessage)
+        }
     }
 
     @ViewBuilder
@@ -450,8 +458,6 @@ struct UninstallView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
-
-        actionBar(buttonTitle: "Move to Trash")
     }
 
     private func stayReason(_ plan: Uninstallation) -> String {
@@ -526,8 +532,6 @@ struct UninstallView: View {
 
         Toggle("Also reset this app's privacy permissions", isOn: Binding(get: { library.resetPrivacy }, set: { library.resetPrivacy = $0 }))
             .font(.subheadline)
-
-        actionBar(buttonTitle: "Reset")
     }
 
     private func resetTitle(_ group: AppReset.Group) -> String {

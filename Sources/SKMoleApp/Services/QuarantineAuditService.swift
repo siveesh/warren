@@ -78,8 +78,14 @@ actor QuarantineAuditService {
                 let identity = try await guardService.operationIdentity(for: app.url, purpose: .quarantine)
                 try guardService.validateStableOperationTarget(app.url, expectedIdentity: identity)
 
-                try removeQuarantineAttribute(from: app.url, expectedIdentity: identity)
-                let output = "Removed quarantine attribute from \(app.url.path)"
+                var output = "Removed quarantine attribute from \(app.url.path)"
+                do {
+                    try removeQuarantineAttribute(from: app.url, expectedIdentity: identity)
+                } catch let error as QuarantineNeedsAdministrator {
+                    _ = error
+                    try await removeQuarantineAsAdministrator(from: app.url)
+                    output += " (with administrator approval)"
+                }
 
                 logs.append(
                     OptimizationLog(
@@ -159,6 +165,33 @@ actor QuarantineAuditService {
         return results
     }
 
+    /// Apps installed by another account (RustDesk and other installers run as root) cannot be changed by this user,
+    /// so the person approves the one `xattr` command through macOS's own administrator prompt.
+    private func removeQuarantineAsAdministrator(from url: URL) async throws {
+        guard AdministratorRights.current == .askEachTime else {
+            throw NSError(domain: "Warren.Quarantine", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "This app is owned by another account, so changing it needs administrator rights, which are turned off in Settings."
+            ])
+        }
+
+        let command = "/usr/bin/xattr -d com.apple.quarantine \(AdministratorRemoval.shellQuoted(url.path))"
+        let result = await AdministratorRemoval.runWithAdministratorPrivileges(command)
+        if result.cancelled {
+            throw NSError(domain: "Warren.Quarantine", code: 2, userInfo: [NSLocalizedDescriptionKey: "Administrator approval was cancelled, so nothing changed."])
+        }
+        if let message = result.error {
+            throw NSError(domain: "Warren.Quarantine", code: 3, userInfo: [NSLocalizedDescriptionKey: message])
+        }
+    }
+
+    private struct QuarantineNeedsAdministrator: Error {}
+
+    private func isOwnedByAnotherAccount(_ url: URL) -> Bool {
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else { return false }
+        return info.st_uid != getuid()
+    }
+
     private func removeQuarantineAttribute(from url: URL, expectedIdentity: GuardedFileIdentity) throws {
         try guardService.validateStableOperationTarget(url, expectedIdentity: expectedIdentity)
 
@@ -175,6 +208,7 @@ actor QuarantineAuditService {
         // macOS protects other developers' app bundles; without the App Management permission
         // the kernel answers EPERM even for apps the user owns.
         if errno == EPERM || errno == EACCES {
+            if isOwnedByAnotherAccount(url) { throw QuarantineNeedsAdministrator() }
             throw NSError(
                 domain: NSPOSIXErrorDomain,
                 code: Int(errno),

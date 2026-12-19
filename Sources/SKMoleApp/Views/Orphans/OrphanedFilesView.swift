@@ -44,7 +44,9 @@ struct OrphanedFilesView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(28)
         }
-        .safeAreaInset(edge: .bottom) { selectionBar }
+        .safeAreaInset(edge: .bottom) {
+            if library.scan != nil, !library.groups.isEmpty { selectionBar }
+        }
         .task {
             if library.scan == nil { await model.refreshOrphanedFiles() }
         }
@@ -76,7 +78,7 @@ struct OrphanedFilesView: View {
     private var header: some View {
         SectionCard(
             title: "Orphaned files",
-            subtitle: "Leftovers of apps that are no longer installed. Each group shows how sure Warren is and why. Nothing is ever selected for you.",
+            subtitle: "Leftovers of apps that are no longer installed. Each group shows how sure Warren is and why. Nothing is selected until you choose it.",
             symbol: "questionmark.folder"
         ) {
             HStack(spacing: 14) {
@@ -236,30 +238,33 @@ struct OrphanedFilesView: View {
 
     // MARK: Selection bar
 
-    @ViewBuilder
     private var selectionBar: some View {
-        if !library.selection.isEmpty {
-            HStack {
-                let size = library.selectedSize
-                Text("\(library.selection.count) selected · \(size.isComplete ? "" : "at least ")\(ByteFormatting.format(UInt64(max(0, size.known))))")
-                    .font(.headline)
+        let size = library.selectedSize
+        return HStack {
+            Text(library.selection.isEmpty
+                 ? "Nothing selected"
+                 : "\(library.selection.count) selected · \(size.isComplete ? "" : "at least ")\(ByteFormatting.format(UInt64(max(0, size.known))))")
+                .font(.headline)
 
-                Spacer()
+            Spacer()
 
-                Button("Clear") { library.clearSelection() }.buttonStyle(.bordered)
+            Button("Select Recommended") { library.selectRecommendedEverywhere() }.buttonStyle(.bordered)
+            Button("Select All") { library.selectAllEverywhere() }.buttonStyle(.bordered)
+            Button("Clear") { library.clearSelection() }
+                .buttonStyle(.bordered)
+                .disabled(library.selection.isEmpty)
 
-                Button {
-                    confirming = true
-                } label: {
-                    Label("Move to Trash", systemImage: "trash")
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(library.isRemoving)
-
-                if library.isRemoving { ProgressView().controlSize(.small) }
+            Button {
+                confirming = true
+            } label: {
+                Label("Move to Trash", systemImage: "trash")
             }
-            .padding(16)
-            .background(.ultraThinMaterial)
+            .buttonStyle(.borderedProminent)
+            .disabled(library.selection.isEmpty || library.isRemoving)
+
+            if library.isRemoving { ProgressView().controlSize(.small) }
         }
+        .padding(16)
+        .background(.ultraThinMaterial)
     }
 }

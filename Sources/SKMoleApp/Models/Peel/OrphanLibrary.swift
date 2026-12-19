@@ -107,6 +107,23 @@ final class OrphanLibrary {
 
     func clearSelection() { selection = [] }
 
+    /// Every shown group at once. Groups Warren is unsure of or leaves alone are skipped by "recommended".
+    func selectRecommendedEverywhere() {
+        var chosen = selection
+        for group in groups where !group.isLeftAlone && group.confidence.level != .unsure {
+            chosen = group.selectableRows(canUseHelper: canUseAdministrator).selectingRecommended(in: chosen)
+        }
+        selection = chosen
+    }
+
+    func selectAllEverywhere() {
+        var chosen = selection
+        for group in groups where !group.isLeftAlone {
+            chosen = group.selectableRows(canUseHelper: canUseAdministrator).selectingAll(in: chosen)
+        }
+        selection = chosen
+    }
+
     // MARK: Removing
 
     func removeSelection() async {

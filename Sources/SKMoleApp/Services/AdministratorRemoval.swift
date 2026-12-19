@@ -113,11 +113,11 @@ enum AdministratorRemoval {
         }
     }
 
-    private static func shellQuoted(_ value: String) -> String {
+    static func shellQuoted(_ value: String) -> String {
         "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
-    private static func runWithAdministratorPrivileges(_ command: String) async -> (output: String, error: String?, cancelled: Bool) {
+    static func runWithAdministratorPrivileges(_ command: String) async -> (output: String, error: String?, cancelled: Bool) {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 let escaped = command
